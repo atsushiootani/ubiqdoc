@@ -8,7 +8,9 @@ const path = require('path');
 const crypto = require('crypto');
 
 const DIR = process.env.UBIQDOC_FAKE_DIR || path.join(os.tmpdir(), 'ubiqdoc-fake');
-fs.mkdirSync(path.join(DIR, 'sessions'), { recursive: true });
+// 本物と同じく、セッションは作業ディレクトリごとに分ける (別の cwd からは --resume できない)
+const SESS = path.join(DIR, 'sessions', crypto.createHash('sha1').update(process.cwd()).digest('hex').slice(0, 12));
+fs.mkdirSync(SESS, { recursive: true });
 const args = process.argv.slice(2);
 const argOf = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
 
@@ -54,6 +56,10 @@ function answer(prompt, context) {
         : `<ubiqdoc-popover ${attrs}>${c.label}の説明</ubiqdoc-popover>`;
     }).join('\n');
   }
+  // 知識のセッション (--setting-sources project) は、資料のファイルを出典に付ける
+  if (prompt.includes('[質問]') && argOf('--setting-sources') === 'project') {
+    return 'チームの資料では「オーダーカード」。<ubiqdoc-popover target="selection" files="docs/glossary.md ../secret.md /etc/passwd">班での呼び方</ubiqdoc-popover>';
+  }
   if (prompt.includes('[質問]') && prompt.includes('概念なしで')) {
     return '説明です。<ubiqdoc-popover target="selection">選んだ語句の説明</ubiqdoc-popover>';
   }
@@ -69,7 +75,7 @@ process.stdin.on('end', () => {
   const resume = argOf('--resume');
   let context = '';
   if (resume) {
-    const f = path.join(DIR, 'sessions', `${resume}.txt`);
+    const f = path.join(SESS, `${resume}.txt`);
     if (!fs.existsSync(f)) {
       out({ type: 'result', is_error: true, result: `No conversation found with session ID: ${resume}` });
       process.exit(1);
@@ -77,7 +83,7 @@ process.stdin.on('end', () => {
     context = fs.readFileSync(f, 'utf8');
   }
   const sessionId = resume && !args.includes('--fork-session') ? resume : `s_${crypto.randomBytes(6).toString('hex')}`;
-  fs.writeFileSync(path.join(DIR, 'sessions', `${sessionId}.txt`), `${context}\n${input}`);
-  fs.appendFileSync(path.join(DIR, 'calls.jsonl'), JSON.stringify({ args, head: input.slice(0, 40) }) + '\n');
+  fs.writeFileSync(path.join(SESS, `${sessionId}.txt`), `${context}\n${input}`);
+  fs.appendFileSync(path.join(DIR, 'calls.jsonl'), JSON.stringify({ args, cwd: process.cwd(), head: input.slice(0, 40) }) + '\n');
   emit(answer(input, context), sessionId);
 });

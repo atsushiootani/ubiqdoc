@@ -14,8 +14,16 @@ function load(opts = {}) {
   const ok = () => Promise.resolve();
   const chrome = {
     runtime: {
-      connectNative: () => ({ onMessage: ev('host'), onDisconnect: ev(), postMessage: (m) => log.push(['post', m]) }),
+      connectNative: () => ({
+        onMessage: ev('host'), onDisconnect: ev(),
+        postMessage: (m) => {
+          log.push(['post', m]);
+          // 設定は host の data/settings.json から読む。opts.settings があれば host の代わりに答える
+          if (m.type === 'settings-get' && opts.settings) Promise.resolve().then(() => on.host({ id: m.id, type: 'result', data: opts.settings }));
+        },
+      }),
       onConnect: ev('connect'), onInstalled: ev(), onStartup: ev(),
+      getURL: (p) => `chrome-extension://abc/${p}`,
       sendMessage: (m) => { log.push(['status', m]); return ok(); },
     },
     action: {
@@ -24,7 +32,7 @@ function load(opts = {}) {
       onClicked: ev('clicked'),
     },
     permissions: { onAdded: ev(), onRemoved: ev() },
-    storage: { onChanged: ev(), local: { get: async () => ({}) } },
+    storage: { onChanged: ev(), local: { get: async () => (opts.storage || {}) } },
     tabs: { onRemoved: ev(), onUpdated: ev('updated'), query: async () => [], sendMessage: (id, m, o) => { log.push(['tab', m, o || null]); return ok(); } },
     scripting: {
       executeScript: (o) => {
@@ -35,8 +43,8 @@ function load(opts = {}) {
     },
     sidePanel: { open: ok },
   };
-  vm.runInNewContext(SRC, { chrome, importScripts: () => {}, self: { ubqAllowlist: {} }, console, setTimeout: () => 0, clearTimeout: () => {} });
-  const port = { name: 'ubq', sender: { tab: { id: 7 } }, onMessage: { addListener: (f) => { port.send = f; } }, postMessage: (m) => log.push(['reply', m]) };
+  vm.runInNewContext(SRC, { chrome, importScripts: () => {}, self: { ubqAllowlist: opts.allowlist ? require('../extension/lib/allowlist.js') : {} }, console, setTimeout: () => 0, clearTimeout: () => {} });
+  const port = { name: 'ubq', sender: opts.sender || { tab: { id: 7 } }, onMessage: { addListener: (f) => { port.send = f; } }, postMessage: (m) => log.push(['reply', m]) };
   on.connect(port);
   return { log, on, port };
 }
@@ -111,4 +119,28 @@ test('# だけが変わった遷移では、進み具合を消さない', async 
   assert.deepEqual(plain(log.filter((l) => l[0] === 'badge')), []);
   on.host({ id, type: 'event', event: 'progress', data: { stage: 'write', made: 2, total: 3 } });
   assert.deepEqual(plain(log.filter((l) => l[0] === 'badge')), [['badge', '2/3']]);
+});
+
+test('知識を結び付けたサイトの質問には knowledgeId を付ける。content script が送ってきた id は使わない', async () => {
+  const settings = { saved: true, model: 'haiku', sites: [{ pattern: 'https://www.notion.so/*', root: '.notion-page-content', knowledge: 'k_team' }], knowledge: [{ id: 'k_team', name: 'ほしぞら班' }] };
+  const { log, port } = load({ allowlist: true, settings });
+  await port.send({ id: 'q1', type: 'ask', url: 'https://www.notion.so/Spec', knowledgeId: 'k_evil' });
+  await port.send({ id: 'q2', type: 'ask', url: 'https://github.com/x', knowledgeId: 'k_evil' });
+  const asks = log.filter((l) => l[0] === 'post' && l[1].type === 'ask').map((l) => l[1]);
+  assert.equal(asks[0].knowledgeId, 'k_team');
+  assert.equal(asks[1].knowledgeId, undefined);
+  // 設定は 1 回だけ host に聞いて覚える
+  assert.equal(log.filter((l) => l[0] === 'post' && l[1].type === 'settings-get').length, 1);
+  await port.send({ id: 'c1', type: 'config', url: 'https://www.notion.so/Spec' });
+  assert.deepEqual(plain(log.find((l) => l[0] === 'reply' && l[1].id === 'c1')[1].data), { root: '.notion-page-content', knowledge: { id: 'k_team', name: 'ほしぞら班' } });
+});
+
+test('設定と知識の読み書きはオプション画面からだけ受け付け、オプション画面にだけフォルダのパスを返す', async () => {
+  const fromPage = load();
+  for (const type of ['knowledge-add', 'settings-get', 'settings-save']) await fromPage.port.send({ id: type, type });
+  assert.equal(fromPage.log.filter((l) => l[0] === 'post').length, 0);
+  assert.ok(fromPage.log.filter((l) => l[0] === 'reply').every((l) => l[1].message === 'forbidden'));
+  const fromOptions = load({ settings: { saved: true, sites: [], model: 'haiku', knowledge: [] }, sender: { tab: { id: 9 }, url: 'chrome-extension://abc/options/options.html' } });
+  await fromOptions.port.send({ id: 'g', type: 'settings-get' });
+  assert.equal(fromOptions.log.filter((l) => l[0] === 'post' && l[1].type === 'settings-get').pop()[1].withDirs, true);
 });

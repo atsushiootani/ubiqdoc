@@ -7,17 +7,24 @@ const { spawn } = require('child_process');
 // 作業中のリポジトリ配下にすると、その CLAUDE.md を拾ってしまうので、どのプロジェクトにも属さない場所に置く
 const CLAUDE_CWD = path.join(os.homedir(), '.cache', 'ubiqdoc');
 
-function runClaude(args, prompt, { systemPrompt, onDelta } = {}) {
-  fs.mkdirSync(CLAUDE_CWD, { recursive: true });
+// kb (知識) があれば、そのフォルダを作業ディレクトリにし、読み取りのツールだけを渡し、
+// フォルダの CLAUDE.md と .claude/settings.json だけを読ませる (ユーザ全体の ~/.claude は読まない)。
+// 無ければ今までどおり、どのプロジェクトにも属さない場所で、ツールも設定も無しに起動する
+const KB_TOOLS = 'Read,Grep,Glob';
+
+function runClaude(args, prompt, { systemPrompt, onDelta, kb } = {}) {
+  const cwd = kb ? kb.dir : CLAUDE_CWD;
+  if (!kb) fs.mkdirSync(CLAUDE_CWD, { recursive: true });
   return new Promise((resolve, reject) => {
     const env = { ...process.env };
     delete env.CLAUDECODE;
     const child = spawn(process.env.UBIQDOC_CLAUDE_BIN || 'claude', [
       '-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
-      '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands',
+      '--tools', kb ? KB_TOOLS : '', '--strict-mcp-config',
+      '--setting-sources', kb ? 'project' : '', '--disable-slash-commands',
       '--append-system-prompt', systemPrompt,
       ...args,
-    ], { cwd: CLAUDE_CWD, env });
+    ], { cwd, env });
     let buf = '';
     let result = null;
     let stderr = '';
@@ -47,4 +54,4 @@ function runClaude(args, prompt, { systemPrompt, onDelta } = {}) {
   });
 }
 
-module.exports = { runClaude, CLAUDE_CWD };
+module.exports = { runClaude, CLAUDE_CWD, KB_TOOLS };

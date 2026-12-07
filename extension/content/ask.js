@@ -119,6 +119,14 @@
       </div>
       <div class="win-input"><textarea rows="1" placeholder="質問を入力"></textarea></div>`;
     box.querySelector('.term').textContent = quote.exact.trim();
+    // 知識を結び付けたサイトなら、どの知識と付き合わせて答えるかを見出しに出す (選ぶ操作は無い)
+    NS.request('config', { url: location.href }).then((c) => {
+      if (!c?.knowledge) return;
+      const tag = el('span', 'kb');
+      tag.textContent = `ページ + ${c.knowledge.name}`;
+      tag.title = `ページと「${c.knowledge.name}」の資料を付き合わせて答えます`;
+      box.querySelector('.ms').before(tag);
+    }).catch(() => {});
     NS.overlay.layer.appendChild(box);
     const win = { id, el: box, quote, context: contextOf(range), sessionId: null, busy: false, pageKey: renderer.view?.key };
     windows.set(id, win);

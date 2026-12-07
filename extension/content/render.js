@@ -172,6 +172,13 @@
         });
         box.appendChild(src);
       }
+      // 知識の資料をもとにした補足は、知識の名前とフォルダからの相対パスを文字で出す (ページからローカルのファイルは開けない)
+      const files = (a.sourceFiles || []).filter((f) => typeof f === 'string').slice(0, 10);
+      if (files.length) {
+        const src = el('div', 'src');
+        src.textContent = `出典: ${a.sourceKb || '知識'} › ${files.join(' / ')}`;
+        box.appendChild(src);
+      }
       const acts = el('div', 'acts');
       const known = el('button');
       known.textContent = '知ってる';

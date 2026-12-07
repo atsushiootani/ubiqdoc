@@ -28,6 +28,7 @@ a { color: #1a73e8; }
 .win-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: rgba(255,255,255,.06); cursor: move; }
 .win-head .term { color: #7cc4ff; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .win-head .ms { color: #7d878f; }
+.win-head .kb { color: #f6c26b; font-size: 11px; border: 1px solid rgba(246,194,107,.5); border-radius: 8px; padding: 0 6px; white-space: nowrap; }
 .win-head button { border: 0; color: #7d878f; font-size: 14px; padding: 0 2px; }
 .win-log { flex: 1; overflow: auto; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; }
 .win-log .me { color: #7cc4ff; } .win-log .me::before { content: "› "; }

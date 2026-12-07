@@ -12,12 +12,12 @@ const URL1 = 'https://www.notion.so/Spec-0123abcd';
 const TEXT = '更新時は楽観ロックで競合を検知する。受注伝票は月末に締める。在庫引当は夜間に行う。';
 const LINKS = [{ text: '受注の仕様', href: 'https://www.notion.so/Order-spec-99' }];
 
-function startHost(t, dataDir) {
+function startHost(t, dataDir, extraEnv = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ubq-host-'));
   const dir = dataDir || path.join(tmp, 'data');
   const fakeDir = path.join(tmp, 'fake');
   const child = spawn(process.execPath, [path.join(ROOT, 'host', 'host.js')], {
-    env: { ...process.env, UBIQDOC_DATA_DIR: dir, UBIQDOC_CLAUDE_BIN: FAKE, UBIQDOC_FAKE_DIR: fakeDir },
+    env: { ...process.env, UBIQDOC_DATA_DIR: dir, UBIQDOC_CLAUDE_BIN: FAKE, UBIQDOC_FAKE_DIR: fakeDir, ...extraEnv },
   });
   t.after(() => { child.kill(); fs.rmSync(tmp, { recursive: true, force: true }); });
   const waiting = new Map();
@@ -105,6 +105,48 @@ test('ドラッグして聞く → 補足が足される → 取り消す', asyn
   assert.equal(follow.data.reply, '説明です。');
   const u = await h.req('undo-turn', { url: URL1, turnId: 't_ask' });
   assert.equal(u.data.view.annotations.filter((a) => a.turnId === 't_ask').length, 0);
+});
+
+test('知識に聞く: 知識のフォルダで、読み取りのツールと project の設定だけで答え、出典のファイルは相対パスだけ残す', async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ubq-home-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const kbDir = path.join(home, 'team-kb');
+  fs.mkdirSync(kbDir);
+  const h = startHost(t, undefined, { HOME: home });
+  await open(h, { proactive: false });
+
+  // 一覧には、頼まれなければ id と名前だけ
+  const k = (await h.req('knowledge-add', { name: 'ほしぞら班', dir: kbDir })).data.knowledge[0];
+  assert.deepEqual((await h.req('settings-get')).data.knowledge, [{ id: k.id, name: 'ほしぞら班' }]);
+  assert.equal((await h.req('settings-get', { withDirs: true })).data.knowledge[0].dir, fs.realpathSync(kbDir));
+  await assert.rejects(h.req('knowledge-add', { name: 'x', dir: os.tmpdir() }), /ホームの下/);
+
+  const quote = { exact: '受注伝票', prefix: '検知する。', suffix: 'は月末' };
+  const ask = (extra) => h.req('ask', { url: URL1, windowId: 'w_1', turnId: 't_kb', selection: '受注伝票', quote, context: TEXT, asides: '', question: '班では何と呼ぶ?', knowledgeId: k.id, ...extra });
+  const r = await ask();
+  const a = r.data.added[0];
+  assert.deepEqual(a.sourceFiles, ['docs/glossary.md']);
+  assert.equal(a.sourceKb, 'ほしぞら班');
+
+  const kbCalls = h.calls().filter((c) => c.cwd === fs.realpathSync(kbDir));
+  assert.equal(kbCalls.length, 2);   // 知識のベース + fork
+  for (const c of kbCalls) {
+    assert.equal(c.args[c.args.indexOf('--tools') + 1], 'Read,Grep,Glob');
+    assert.equal(c.args[c.args.indexOf('--setting-sources') + 1], 'project');
+  }
+  // 知識なしのベースは別に持つ (知識のベースで上書きしない)
+  const plain = await h.req('ask', { url: URL1, windowId: 'w_2', turnId: 't_plain', selection: '受注伝票', quote, context: TEXT, asides: '', question: '説明して' });
+  assert.equal(plain.data.added.length, 1);
+  const plainCalls = h.calls().filter((c) => c.cwd !== fs.realpathSync(kbDir));
+  assert.ok(plainCalls.every((c) => c.args[c.args.indexOf('--tools') + 1] === '' && c.args[c.args.indexOf('--setting-sources') + 1] === ''));
+
+  // 同じ窓の続きは、知識のフォルダから resume できる。2 つ目の窓はベースを作り直さない
+  await ask({ sessionId: r.data.sessionId, turnId: 't_kb2' });
+  const n = h.calls().length;
+  await ask({ windowId: 'w_3', turnId: 't_kb3' });
+  assert.equal(h.calls().length, n + 1);
+
+  await assert.rejects(ask({ knowledgeId: 'k_nothere', turnId: 't_kb4' }), /知識が見つかりません/);
 });
 
 test('proactive: false で開くと、先回りの補足は作らずに本文だけ受け取り、そのまま聞ける', async (t) => {

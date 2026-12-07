@@ -10,6 +10,10 @@
   .cmd button { flex: none; }
   dl.where { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 12px; } dl.where dt { color: #5b636a; } dl.where dd { margin: 0; font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
   h3 { font-size: 14px; margin: 16px 0 4px; }
+  td:last-child { white-space: nowrap; }
+  td.path { font: 12px ui-monospace, Menlo, monospace; word-break: break-all; color: #5b636a; }
+  .msg { min-height: 1.2em; }
+  body.offline form, body.offline #model { opacity: .4; pointer-events: none; }
   @media (prefers-color-scheme: dark) { body { background: #161a1d; color: #e4e8ea; } td, th { border-color: #333; } .cmd pre { background: #262b30; } }
 </style></head>
 <body>
@@ -17,7 +21,7 @@
   <h2>サイトごとの設定</h2>
   <p class="muted">「本文の根」は、補足を付ける範囲の CSS セレクタです (サイドバーなどを除くため。省略すると main)。アクセス権を許可したサイトでは、ページを開いただけで、語句を選ぶと「AI に聞く」が使えます。ほかのページでは、ツールバーの ubiqdoc ボタンを押すと使えるようになります。<br>先回りの補足は、どのサイトでも自動では作りません。サイドパネルの「補足を付ける」を押したときだけ作ります。</p>
   <table>
-    <thead><tr><th>パターン</th><th>本文の根</th><th>アクセス権</th><th></th></tr></thead>
+    <thead><tr><th>パターン</th><th>本文の根</th><th>知識</th><th>アクセス権</th><th></th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
   <form id="add">
@@ -25,8 +29,22 @@
        <input type="text" id="root" placeholder="main (省略可)">
        <button>追加</button></p>
   </form>
+  <p id="sites-msg" class="ng msg"></p>
+  <h2>知識</h2>
+  <p class="muted">チームの資料などを置いた手元のフォルダに名前を付けて登録し、上の表でサイトに結び付けます。結び付けたサイトの質問は、そのフォルダを作業ディレクトリにした claude が、ページとフォルダの資料を付き合わせて答えます。資料は読むだけで、書き換えません (使えるのは Read / Grep / Glob だけ)。フォルダの CLAUDE.md も読みます。<br>ホームの下のフォルダだけ登録できます。</p>
+  <table>
+    <thead><tr><th>名前</th><th>フォルダ</th><th></th></tr></thead>
+    <tbody id="kb-rows"></tbody>
+  </table>
+  <form id="kb-add">
+    <p><input type="text" id="kb-name" placeholder="名前 (例: ほしぞら班)" required>
+       <input type="text" id="kb-dir" placeholder="フォルダの絶対パス (例: /Users/me/work/team-kb)" required>
+       <button>登録</button></p>
+  </form>
+  <p id="kb-msg" class="ng msg"></p>
   <h2>モデル</h2>
   <select id="model"><option>haiku</option><option>sonnet</option><option>opus</option></select>
+  <p class="muted">サイトごとの設定・知識・モデルは、host の <code>&lt;リポジトリ&gt;/data/settings.json</code> に保存します (コミットされません)。</p>
   <h2>native host</h2>
   <p id="host" class="muted">確かめています…</p>
   <p class="muted">native host は自分で起動するものではありません。拡張が使うときに Chrome が登録ファイルの <code>host/run.sh</code> を起動し、1 分使わないと終わります (常駐しません)。初回と、node や claude を入れ直して場所が変わったときだけ、下のコマンドを実行します。</p>

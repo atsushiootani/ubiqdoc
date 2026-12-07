@@ -1,8 +1,8 @@
 {
  "title": "ubiqdoc Chrome 拡張の仕組み",
  "note": "箱を押すと GitHub のコードを開きます (↗)",
- "width": 1500,
- "height": 960,
+ "width": 1600,
+ "height": 1000,
  "regions": [
   {
    "x": 40,
@@ -23,7 +23,7 @@
   {
    "x": 1100,
    "y": 60,
-   "w": 360,
+   "w": 460,
    "h": 520,
    "label": "AI",
    "kind": "llm"
@@ -31,7 +31,7 @@
   {
    "x": 40,
    "y": 620,
-   "w": 1420,
+   "w": 1520,
    "h": 200,
    "label": "ディスク",
    "kind": "data"
@@ -91,9 +91,9 @@
    "title": "オプション画面",
    "subs": [
     "options/",
-    "サイトごとの設定",
-    "host の状態",
-    "起動のしかた"
+    "サイト・知識・モデル",
+    "の設定を編集",
+    "host の状態・起動のしかた"
    ],
    "url": "https://github.com/atsushiootani/ubiqdoc/tree/main/extension/options"
   },
@@ -192,34 +192,35 @@
    "w": 200,
    "h": 96,
    "kind": "local",
-   "title": "profile.js / pages.js",
+   "title": "設定とデータ",
    "subs": [
-    "知ってる概念の索引",
-    "ページごとの補足"
+    "settings.js: 設定・知識",
+    "profile.js: 知ってる概念",
+    "pages.js: ページの補足"
    ],
-   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/host/profile.js"
+   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/host/settings.js"
   },
   {
    "id": "claude",
-   "x": 1150,
+   "x": 1170,
    "y": 420,
-   "w": 260,
+   "w": 300,
    "h": 96,
    "kind": "llm",
    "title": "claude -p",
    "subs": [
     "core/claude.js が起動",
-    "本文はベースに1回だけ",
-    "読ませて fork で使い回す"
+    "知識なし: ツール無し",
+    "知識あり: Read/Grep/Glob だけ"
    ],
    "url": "https://docs.claude.com/en/docs/claude-code",
    "icon": "claude.ai"
   },
   {
    "id": "anth",
-   "x": 1150,
+   "x": 1170,
    "y": 240,
-   "w": 260,
+   "w": 300,
    "h": 80,
    "kind": "ext",
    "title": "Anthropic API",
@@ -263,40 +264,41 @@
    "id": "dprof",
    "x": 580,
    "y": 680,
-   "w": 200,
-   "h": 96,
+   "w": 440,
+   "h": 110,
    "kind": "data",
-   "title": "data/profile/",
+   "title": "data/",
    "subs": [
-    "personal.json",
-    "work.json",
-    "(コミットしない)"
-   ]
-  },
-  {
-   "id": "dpages",
-   "x": 820,
-   "y": 680,
-   "w": 200,
-   "h": 96,
-   "kind": "data",
-   "title": "data/ext/pages/",
-   "subs": [
-    "ページごとの補足",
-    "本文・ログ"
+    "settings.json: サイト・知識・モデル",
+    "profile/: 知ってる概念",
+    "ext/pages/: ページごとの補足 (コミットしない)"
    ]
   },
   {
    "id": "cache",
-   "x": 1150,
+   "x": 1110,
    "y": 680,
-   "w": 260,
+   "w": 200,
    "h": 96,
    "kind": "data",
    "title": "~/.cache/ubiqdoc",
    "subs": [
-    "claude のセッションの cwd",
+    "知識なしのときの cwd",
     "(resume に同じ cwd が要る)"
+   ]
+  },
+  {
+   "id": "kbdir",
+   "x": 1330,
+   "y": 680,
+   "w": 210,
+   "h": 96,
+   "kind": "data",
+   "title": "知識のフォルダ",
+   "subs": [
+    "知識ありのときの cwd",
+    "チームの資料・CLAUDE.md",
+    "ホームの下・読むだけ"
    ]
   }
  ],
@@ -313,7 +315,7 @@
   {
    "from": "opt",
    "to": "bg",
-   "label": "hello"
+   "label": "設定"
   },
   {
    "from": "bg",
@@ -426,29 +428,27 @@
    "label": "HTTPS"
   },
   {
-   "from": "claude",
-   "to": "cache"
-  },
-  {
    "from": "pp",
-   "to": "dprof"
-  },
-  {
-   "from": "pp",
-   "to": "dpages",
+   "to": "dprof",
    "fromSide": "bottom",
-   "fromAt": 50,
    "toSide": "top",
-   "via": [
-    [
-     730,
-     600
-    ],
-    [
-     920,
-     600
-    ]
-   ]
+   "toAt": -120
+  },
+  {
+   "from": "claude",
+   "to": "cache",
+   "fromSide": "bottom",
+   "fromAt": -110,
+   "toSide": "top",
+   "label": "知識なし"
+  },
+  {
+   "from": "claude",
+   "to": "kbdir",
+   "fromSide": "bottom",
+   "fromAt": 115,
+   "toSide": "top",
+   "label": "知識あり"
   }
  ],
  "texts": [
@@ -472,6 +472,11 @@
    "x": 60,
    "y": 912,
    "text": "・ページの DOM は書き換えない (Notion で本文に混ざらないよう、Shadow DOM の層と CSS Highlight で描く)。先回りの補足はボタンを押したときだけ作る"
+  },
+  {
+   "x": 60,
+   "y": 932,
+   "text": "・知識を結び付けたサイトの質問は、知識のフォルダで答える。ツールは読み取りだけで、フォルダの外は読めない。ユーザーの ~/.claude の設定は読まない"
   }
  ],
  "legend": {
