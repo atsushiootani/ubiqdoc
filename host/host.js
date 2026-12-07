@@ -9,6 +9,7 @@ const { checkDataDir } = require('./guard.js');
 const { Profile } = require('./profile.js');
 const { Pages, pageKey, textHash } = require('./pages.js');
 const { Bases } = require('./bases.js');
+const { Settings } = require('./settings.js');
 const { runProactive } = require('./proactive.js');
 const ops = require('./page-ops.js');
 const { askFirstPrompt, askFollowupPrompt } = require('../core/prompts.js');
@@ -23,6 +24,7 @@ function createHost({ dataDir, run } = {}) {
   if (guard.ok) profile.load();
   const pages = new Pages(dataDir);
   const bases = new Bases(run ? { pages, run } : { pages });
+  const settings = new Settings(path.join(dataDir, 'settings.json'));
   const running = new Map();   // key → 先回りの実行中の Promise
   const status = new Map();    // key → 最後の progress
 
@@ -48,7 +50,7 @@ function createHost({ dataDir, run } = {}) {
       const key = pageKey(m.url);
       const page = pages.get(key) || pages.create(key, m.url, m.title || '');
       page.title = m.title || page.title;
-      page.model = MODELS.includes(m.model) ? m.model : 'haiku';
+      page.model = MODELS.includes(m.model) ? m.model : settings.model;
       let text = String(m.text || '');
       page.truncated = text.length > MAX_TEXT;
       if (page.truncated) text = text.slice(0, MAX_TEXT);
@@ -87,11 +89,14 @@ function createHost({ dataDir, run } = {}) {
     ask: async (m, emit) => {
       const { key, page } = mustPage(m.url);
       if (!/^w_[a-z0-9]+$/.test(m.windowId || '')) throw new Error('bad windowId');
+      // 知識を結び付けたサイトなら、拡張 (background.js) が knowledgeId を付けてくる
+      const kb = m.knowledgeId ? settings.getKnowledge(m.knowledgeId) : null;
+      if (m.knowledgeId && !kb) throw new Error('サイトに結び付けた知識が見つかりません。オプション画面でサイトの設定を直してください');
       const started = Date.now();
       const onDelta = (t) => emit('delta', { text: t });
       const r = m.sessionId
-        ? await bases.resume(key, m.sessionId, askFollowupPrompt(m), { onDelta })
-        : await bases.fork(key, askFirstPrompt(m), { onDelta });
+        ? await bases.resume(key, m.sessionId, askFollowupPrompt(m), { onDelta, kb })
+        : await bases.fork(key, askFirstPrompt(m), { onDelta, kb });
       const parsed = parseAnswer(r.result || '');
       const text = pages.readText(key);
       const added = [];
@@ -105,6 +110,8 @@ function createHost({ dataDir, run } = {}) {
           concept: a.concept ? { ...a.concept, label: anchor.exact } : undefined,
           kind: a.kind, anchor, title: a.title, body: a.body, href: a.href,
           sourceUrls: a.sourceUrls, dependsOn: a.dependsOn,
+          // 知識の資料をもとにした補足は、知識の名前とフォルダからの相対パスを残す (絶対パスは残さない)
+          ...(kb && a.sourceFiles ? { sourceFiles: a.sourceFiles, sourceKb: kb.name } : {}),
         }, { onConflict: 'pending' });
         if (res.status === 'added') added.push(res.annotation);
         else if (res.status === 'pending') pending.push(res.pending);
@@ -112,9 +119,17 @@ function createHost({ dataDir, run } = {}) {
       }
       pages.save(key);
       const ms = Date.now() - started;
-      pages.log(key, m.windowId, { at: new Date().toISOString(), turnId: m.turnId, model: page.model, ms, sessionId: r.session_id, question: m.question, result: r.result });
+      pages.log(key, m.windowId, { at: new Date().toISOString(), turnId: m.turnId, model: page.model, ms, knowledgeId: kb ? kb.id : undefined, sessionId: r.session_id, question: m.question, result: r.result });
       return { reply: parsed.reply, added, pending, unanchored, parseError: parsed.parseError, sessionId: r.session_id, ms, view: viewOf(key) };
     },
+
+    // 設定 (data/settings.json)。知識のフォルダのパスは、オプション画面にだけ返す (background.js が送り手を確かめて withDirs を付ける)
+    'settings-get': (m) => settings.view({ withDirs: !!m.withDirs }),
+    'settings-save': (m) => { settings.update({ sites: m.sites, model: m.model }); return settings.view({ withDirs: true }); },
+    'settings-import': (m) => ({ imported: settings.importOld({ sites: m.sites, model: m.model }), ...settings.view() }),
+    'knowledge-add': (m) => { settings.addKnowledge(m.name, m.dir); return settings.view({ withDirs: true }); },
+    'knowledge-update': (m) => { settings.updateKnowledge(m.knowledgeId, { name: m.name, dir: m.dir }); return settings.view({ withDirs: true }); },
+    'knowledge-remove': (m) => { settings.removeKnowledge(m.knowledgeId); return settings.view({ withDirs: true }); },
 
     'mark-known': (m) => {
       const { key, page } = mustPage(m.url);

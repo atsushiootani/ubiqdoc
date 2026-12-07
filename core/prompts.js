@@ -62,6 +62,17 @@ const EXT_SYSTEM_PROMPT = `あなたは、ユーザが読んでいるウェブ�
 - 属性値の中に " を使わない
 - 形の選び方: 指示 (「ポップオーバーで」「セクションで」「リンクだけ」など) があれば必ず従う。無ければ、短く済む説明は popover、長く重要な説明は section、出典を示すだけで足りるなら link`;
 
+// 知識を結び付けたサイトの質問に使う。作業ディレクトリがチームの資料のフォルダになる (core/claude.js)。
+// ベースと fork で一字一句同じものを渡す (プロンプトキャッシュのため)
+const EXT_KB_SYSTEM_PROMPT = `${EXT_SYSTEM_PROMPT}
+
+[知識] 作業ディレクトリは、読み手のチームの資料です。[質問] のたびに、Grep と Glob と Read で関係する資料を探してから答えてください。
+- 答えは「ページ」「チームの資料」「一般の知識」の見出しに分けて書く。当てはまらない見出しは書かない
+- ページとチームの資料で、言葉や中身が違うときは、違うと書く
+- チームの資料に見当たらなければ、見当たらないと書く。推測で埋めない
+- チームの資料をもとに書いた補足のタグには files="docs/a.md docs/b.md" のように、作業ディレクトリからの相対パスを空白区切りで書く
+- 資料は読むだけで、書き換えない`;
+
 function basePrompt(text, links) {
   const list = (links || []).map((l) => `- ${l.text || '(無題)'} ${l.href}`).join('\n') || '(なし)';
   return `これからユーザが読むページです。読み終えたら「OK」とだけ返してください。\n\n[本文中のリンク]\n${list}\n\n[本文]\n${text}`;
@@ -81,5 +92,5 @@ function askFollowupPrompt(m) { return `[質問]\n${buildFollowupPrompt(m)}`; }
 
 module.exports = {
   SYSTEM_PROMPT, buildFirstPrompt, buildFollowupPrompt,
-  EXT_SYSTEM_PROMPT, basePrompt, extractPrompt, writePrompt, askFirstPrompt, askFollowupPrompt,
+  EXT_SYSTEM_PROMPT, EXT_KB_SYSTEM_PROMPT, basePrompt, extractPrompt, writePrompt, askFirstPrompt, askFollowupPrompt,
 };

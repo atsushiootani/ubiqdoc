@@ -69,3 +69,9 @@ test('TagStream: 分割されて届いたタグを、閉じた時点で 1 回だ
   assert.deepEqual(s.push('></ubiqdoc-link>'), ['<ubiqdoc-link target="b" href="https://x.example/"></ubiqdoc-link>']);
   assert.deepEqual(s.push(''), []);
 });
+
+test('files は知識のフォルダからの相対パスだけを sourceFiles にする', () => {
+  const r = parseAnswer('答え<ubiqdoc-popover target="selection" files="docs/a.md ../x.md /etc/passwd ~/y file:///z docs/sub/b.md">説明</ubiqdoc-popover>');
+  assert.deepEqual(r.annotations[0].sourceFiles, ['docs/a.md', 'docs/sub/b.md']);
+  assert.equal(parseAnswer('<ubiqdoc-popover target="selection">説明</ubiqdoc-popover>').annotations[0].sourceFiles, undefined);
+});

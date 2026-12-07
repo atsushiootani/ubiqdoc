@@ -12,6 +12,9 @@ const TAG_SRC = '<ubiqdoc-(popover|section|link|edit)\\b([^>]*?)(?:\\/>|>([\\s\\
 const CONCEPT_SRC = '<ubiqdoc-concept\\b([^>]*?)\\/?>';
 const tagRe = () => new RegExp(TAG_SRC, 'g');
 
+// 知識のフォルダからの相対パスだけを出典のファイルとして受け取る (絶対パスや .. で外を指すものは捨てる)
+const isRelativeFile = (f) => !!f && f.length <= 200 && !f.startsWith('/') && !f.startsWith('~') && !/^[a-z]+:/i.test(f) && !f.split(/[\\/]/).includes('..');
+
 const category = (v) => (v === 'personal' ? 'personal' : 'work');
 
 function toAnnotation(kind, at, inner) {
@@ -24,6 +27,8 @@ function toAnnotation(kind, at, inner) {
     dependsOn: (at.depends || '').split(/[\s,]+/).filter((x) => /^a_\d+$/.test(x)),
     sourceUrls: (at.source || '').split(/\s+/).filter((u) => /^https?:\/\/\S+$/.test(u)),
   };
+  const files = (at.files || '').split(/\s+/).filter(isRelativeFile).slice(0, 10);
+  if (files.length) a.sourceFiles = files;
   if (at.concept) a.concept = { key: at.concept, category: category(at.category) };
   return a;
 }
