@@ -31,7 +31,7 @@
   <p id="host" class="muted">確かめています…</p>
   <p class="muted">native host は自分で起動するものではありません。拡張が使うときに Chrome が登録ファイルの <code>host/run.sh</code> を起動し、1 分使わないと終わります (常駐しません)。初回と、node や claude を入れ直して場所が変わったときだけ、下のコマンドを実行します。</p>
   <h3>登録して、動くか確かめる (初回・node や claude の場所が変わったとき)</h3>
-  <p class="muted">ubiqdoc のリポジトリ (clone した場所) で実行します。最後に「OK: host は起動して答えました」が出れば大丈夫です。</p>
+  <p class="muted">ubiqdoc のリポジトリ (clone した場所) で実行します。最後に「OK: host は起動して答えました」が出れば大丈夫です。そのあと <code>chrome://extensions</code> で ubiqdoc を再読み込みします。うまくいかないときの理由は <code>&lt;リポジトリ&gt;/logs/host-launch.log</code> にも出ます。</p>
   <div class="cmd"><pre id="cmd-install"></pre><button data-copy="cmd-install">コピー</button></div>
   <h3>場所</h3>
   <dl class="where" id="where"></dl>
