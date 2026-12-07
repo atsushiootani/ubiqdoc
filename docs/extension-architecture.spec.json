@@ -1,0 +1,485 @@
+{
+ "title": "ubiqdoc Chrome 拡張の仕組み",
+ "note": "箱を押すと GitHub のコードを開きます (↗)",
+ "width": 1500,
+ "height": 960,
+ "regions": [
+  {
+   "x": 40,
+   "y": 60,
+   "w": 460,
+   "h": 520,
+   "label": "Chrome (拡張)",
+   "kind": "view"
+  },
+  {
+   "x": 540,
+   "y": 60,
+   "w": 520,
+   "h": 520,
+   "label": "手元の Mac: native host (node)",
+   "kind": "local"
+  },
+  {
+   "x": 1100,
+   "y": 60,
+   "w": 360,
+   "h": 520,
+   "label": "AI",
+   "kind": "llm"
+  },
+  {
+   "x": 40,
+   "y": 620,
+   "w": 1420,
+   "h": 200,
+   "label": "ディスク",
+   "kind": "data"
+  }
+ ],
+ "groups": [
+  {
+   "x": 560,
+   "y": 110,
+   "w": 480,
+   "h": 430,
+   "pill": "Chrome が起動・使うときだけ",
+   "pillW": 210,
+   "label": "1 分使わないと終了",
+   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/extension/background.js"
+  }
+ ],
+ "boxes": [
+  {
+   "id": "content",
+   "x": 70,
+   "y": 110,
+   "w": 200,
+   "h": 110,
+   "kind": "view",
+   "title": "content script",
+   "subs": [
+    "content/*.js",
+    "各フレームに差し込む",
+    "語句を選ぶ→AI に聞く",
+    "補足は別の層に重ねて描く"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/tree/main/extension/content"
+  },
+  {
+   "id": "side",
+   "x": 70,
+   "y": 260,
+   "w": 200,
+   "h": 96,
+   "kind": "view",
+   "title": "サイドパネル",
+   "subs": [
+    "sidepanel/",
+    "補足を付ける・履歴",
+    "知識プロフィール"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/tree/main/extension/sidepanel"
+  },
+  {
+   "id": "opt",
+   "x": 70,
+   "y": 400,
+   "w": 200,
+   "h": 110,
+   "kind": "view",
+   "title": "オプション画面",
+   "subs": [
+    "options/",
+    "サイトごとの設定",
+    "host の状態",
+    "起動のしかた"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/tree/main/extension/options"
+  },
+  {
+   "id": "bg",
+   "x": 300,
+   "y": 260,
+   "w": 180,
+   "h": 96,
+   "kind": "view",
+   "title": "service worker",
+   "subs": [
+    "background.js",
+    "host への接続は1本",
+    "connectNative"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/extension/background.js"
+  },
+  {
+   "id": "run",
+   "x": 580,
+   "y": 130,
+   "w": 200,
+   "h": 80,
+   "kind": "local",
+   "title": "run.sh",
+   "subs": [
+    "install.sh が生成",
+    "node と claude の場所入り"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/host/install.sh"
+  },
+  {
+   "id": "host",
+   "x": 580,
+   "y": 260,
+   "w": 200,
+   "h": 96,
+   "kind": "local",
+   "title": "host.js",
+   "subs": [
+    "要求の振り分け",
+    "stdout は Chrome との",
+    "通信路 (ログは stderr)"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/host/host.js"
+  },
+  {
+   "id": "guard",
+   "x": 820,
+   "y": 130,
+   "w": 200,
+   "h": 80,
+   "kind": "local",
+   "title": "guard.js",
+   "subs": [
+    "data/ が git の",
+    "無視対象か毎回確かめる"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/host/guard.js"
+  },
+  {
+   "id": "pro",
+   "x": 820,
+   "y": 260,
+   "w": 200,
+   "h": 96,
+   "kind": "local",
+   "title": "proactive.js",
+   "subs": [
+    "先回りの補足",
+    "抜き出し→索引で照合",
+    "→補足を書く"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/host/proactive.js"
+  },
+  {
+   "id": "bases",
+   "x": 820,
+   "y": 420,
+   "w": 200,
+   "h": 96,
+   "kind": "local",
+   "title": "bases.js",
+   "subs": [
+    "ページごとの",
+    "ベースセッション",
+    "fork / resume"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/host/bases.js"
+  },
+  {
+   "id": "pp",
+   "x": 580,
+   "y": 420,
+   "w": 200,
+   "h": 96,
+   "kind": "local",
+   "title": "profile.js / pages.js",
+   "subs": [
+    "知ってる概念の索引",
+    "ページごとの補足"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/host/profile.js"
+  },
+  {
+   "id": "claude",
+   "x": 1150,
+   "y": 420,
+   "w": 260,
+   "h": 96,
+   "kind": "llm",
+   "title": "claude -p",
+   "subs": [
+    "core/claude.js が起動",
+    "本文はベースに1回だけ",
+    "読ませて fork で使い回す"
+   ],
+   "url": "https://docs.claude.com/en/docs/claude-code",
+   "icon": "claude.ai"
+  },
+  {
+   "id": "anth",
+   "x": 1150,
+   "y": 240,
+   "w": 260,
+   "h": 80,
+   "kind": "ext",
+   "title": "Anthropic API",
+   "subs": [
+    "Claude Code のログインで"
+   ],
+   "url": "https://www.anthropic.com",
+   "icon": "anthropic.com"
+  },
+  {
+   "id": "install",
+   "x": 70,
+   "y": 680,
+   "w": 200,
+   "h": 96,
+   "kind": "local",
+   "title": "host/install.sh",
+   "subs": [
+    "登録ファイルと",
+    "run.sh を作る"
+   ],
+   "url": "https://github.com/atsushiootani/ubiqdoc/blob/main/host/install.sh",
+   "pill": "手動: 初回・場所が変わったら",
+   "pillColor": "#2f6fde"
+  },
+  {
+   "id": "reg",
+   "x": 300,
+   "y": 680,
+   "w": 230,
+   "h": 96,
+   "kind": "data",
+   "title": "登録ファイル",
+   "subs": [
+    "com.atsushiootani.ubiqdoc.json",
+    "~/Library/…/Chrome/",
+    "NativeMessagingHosts/"
+   ]
+  },
+  {
+   "id": "dprof",
+   "x": 580,
+   "y": 680,
+   "w": 200,
+   "h": 96,
+   "kind": "data",
+   "title": "data/profile/",
+   "subs": [
+    "personal.json",
+    "work.json",
+    "(コミットしない)"
+   ]
+  },
+  {
+   "id": "dpages",
+   "x": 820,
+   "y": 680,
+   "w": 200,
+   "h": 96,
+   "kind": "data",
+   "title": "data/ext/pages/",
+   "subs": [
+    "ページごとの補足",
+    "本文・ログ"
+   ]
+  },
+  {
+   "id": "cache",
+   "x": 1150,
+   "y": 680,
+   "w": 260,
+   "h": 96,
+   "kind": "data",
+   "title": "~/.cache/ubiqdoc",
+   "subs": [
+    "claude のセッションの cwd",
+    "(resume に同じ cwd が要る)"
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "content",
+   "to": "bg",
+   "label": "connect"
+  },
+  {
+   "from": "side",
+   "to": "bg"
+  },
+  {
+   "from": "opt",
+   "to": "bg",
+   "label": "hello"
+  },
+  {
+   "from": "bg",
+   "to": "host",
+   "label": "stdio",
+   "color": "blue",
+   "labelAt": [
+    530,
+    300
+   ]
+  },
+  {
+   "from": "run",
+   "to": "host",
+   "label": "exec node"
+  },
+  {
+   "from": "install",
+   "to": "reg"
+  },
+  {
+   "from": "reg",
+   "to": "run",
+   "dash": true,
+   "fromSide": "top",
+   "toSide": "left",
+   "via": [
+    [
+     415,
+     600
+    ],
+    [
+     520,
+     600
+    ],
+    [
+     520,
+     170
+    ]
+   ],
+   "label": "Chrome が path を読む",
+   "labelAt": [
+    470,
+    604
+   ]
+  },
+  {
+   "from": "host",
+   "to": "guard",
+   "fromSide": "right",
+   "fromAt": -30,
+   "toSide": "left",
+   "via": [
+    [
+     800,
+     278
+    ],
+    [
+     800,
+     170
+    ]
+   ]
+  },
+  {
+   "from": "host",
+   "to": "pro",
+   "label": "補足を付ける"
+  },
+  {
+   "from": "pro",
+   "to": "bases",
+   "label": "fork"
+  },
+  {
+   "from": "host",
+   "to": "bases",
+   "fromSide": "right",
+   "fromAt": 30,
+   "toSide": "left",
+   "via": [
+    [
+     800,
+     338
+    ],
+    [
+     800,
+     468
+    ]
+   ],
+   "label": "聞く",
+   "labelAt": [
+    800,
+    410
+   ]
+  },
+  {
+   "from": "host",
+   "to": "pp"
+  },
+  {
+   "from": "bases",
+   "to": "claude",
+   "label": "spawn",
+   "color": "green"
+  },
+  {
+   "from": "claude",
+   "to": "anth",
+   "color": "orange",
+   "label": "HTTPS"
+  },
+  {
+   "from": "claude",
+   "to": "cache"
+  },
+  {
+   "from": "pp",
+   "to": "dprof"
+  },
+  {
+   "from": "pp",
+   "to": "dpages",
+   "fromSide": "bottom",
+   "fromAt": 50,
+   "toSide": "top",
+   "via": [
+    [
+     730,
+     600
+    ],
+    [
+     920,
+     600
+    ]
+   ]
+  }
+ ],
+ "texts": [
+  {
+   "x": 60,
+   "y": 852,
+   "text": "守っていること",
+   "bold": true
+  },
+  {
+   "x": 60,
+   "y": 872,
+   "text": "・host は常駐しない。拡張が使うときに Chrome が run.sh を起動し、要求が無いまま 1 分たつと接続を閉じて終わる"
+  },
+  {
+   "x": 60,
+   "y": 892,
+   "text": "・data/ は公開リポジトリにコミットしない (業務の知識が入る)。guard.js が起動のたびに確かめ、外れていたら何もしない"
+  },
+  {
+   "x": 60,
+   "y": 912,
+   "text": "・ページの DOM は書き換えない (Notion で本文に混ざらないよう、Shadow DOM の層と CSS Highlight で描く)。先回りの補足はボタンを押したときだけ作る"
+  }
+ ],
+ "legend": {
+  "view": "Chrome の中",
+  "local": "手元で動くもの",
+  "llm": "AI",
+  "ext": "外部サービス",
+  "data": "ファイル"
+ },
+ "pillLegend": "起動のタイミング"
+}

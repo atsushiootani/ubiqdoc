@@ -7,7 +7,13 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-NODE="$(node -p 'process.execPath')"   # nodenv などの shim ではなく実体を指す
+# node の場所。Homebrew の /opt/homebrew/bin/node のようなリンクは、そのまま使う (実体の Cellar/<版>/ は
+# brew upgrade で消えるので、焼き込むと更新のたびに host が起動しなくなる)。
+# nodenv / asdf / volta などの shim はログインシェルの設定が無いと動かないので、そのときだけ実体を指す
+NODE="$(command -v node || true)"
+case "$NODE" in
+  ""|*/shims/*|*/.volta/bin/*) NODE="$(node -p 'process.execPath')" ;;
+esac
 CLAUDE="${UBIQDOC_CLAUDE_BIN:-$(command -v claude || true)}"
 if [ -z "$CLAUDE" ]; then
   echo "claude が見つかりません。Claude Code をインストールしてログインしてから実行してください" >&2

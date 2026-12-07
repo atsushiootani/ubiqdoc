@@ -43,6 +43,10 @@ test('install.sh: 登録ファイルとラッパを作り、ラッパ経由で h
     child.stdin.write(encode({ id: 'x', type: 'hello' }));
   });
   assert.deepEqual(got, { id: 'x', type: 'result', data: { ok: true } });
+
+  // check.js も同じ登録ファイルをたどって OK を出す
+  const out = execFileSync(process.execPath, [path.join(ROOT, 'host', 'check.js')], { env, stdio: 'pipe' }).toString();
+  assert.match(out, /OK: host は起動して答えました/);
 });
 
 // install.sh で書いたパスが消えたとき (nodenv で版を消した等) の run.sh の振る舞い

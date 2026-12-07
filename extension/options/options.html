@@ -5,7 +5,12 @@
   table { width: 100%; border-collapse: collapse; } td, th { border-bottom: 1px solid #dde1e5; padding: 6px 4px; text-align: left; }
   input[type=text] { width: 100%; box-sizing: border-box; font: inherit; }
   .muted { color: #5b636a; font-size: 12px; } .ng { color: #c5221f; } .ok { color: #1e8e3e; }
-  @media (prefers-color-scheme: dark) { body { background: #161a1d; color: #e4e8ea; } td, th { border-color: #333; } }
+  .cmd { display: flex; gap: 6px; align-items: flex-start; margin: 4px 0 12px; }
+  .cmd pre { flex: 1; margin: 0; padding: 6px 10px; border-radius: 6px; background: #f1f3f4; font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+  .cmd button { flex: none; }
+  dl.where { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: 12px; } dl.where dt { color: #5b636a; } dl.where dd { margin: 0; font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+  h3 { font-size: 14px; margin: 16px 0 4px; }
+  @media (prefers-color-scheme: dark) { body { background: #161a1d; color: #e4e8ea; } td, th { border-color: #333; } .cmd pre { background: #262b30; } }
 </style></head>
 <body>
   <h1>ubiqdoc の設定</h1>
@@ -24,10 +29,13 @@
   <select id="model"><option>haiku</option><option>sonnet</option><option>opus</option></select>
   <h2>native host</h2>
   <p id="host" class="muted">確かめています…</p>
-  <div id="host-fix" hidden>
-    <p class="muted">ubiqdoc を clone したディレクトリで、次のコマンドを実行してください。そのあと <code>chrome://extensions</code> で ubiqdoc を再読み込みします。</p>
-    <p><code id="host-cmd">bash host/install.sh</code> <button id="host-copy">コピー</button></p>
-  </div>
+  <p class="muted">native host は自分で起動するものではありません。拡張が使うときに Chrome が登録ファイルの <code>host/run.sh</code> を起動し、1 分使わないと終わります (常駐しません)。初回と、node や claude を入れ直して場所が変わったときだけ、下のコマンドを実行します。</p>
+  <h3>登録して、動くか確かめる (初回・node や claude の場所が変わったとき)</h3>
+  <p class="muted">ubiqdoc のリポジトリ (clone した場所) で実行します。最後に「OK: host は起動して答えました」が出れば大丈夫です。そのあと <code>chrome://extensions</code> で ubiqdoc を再読み込みします。うまくいかないときの理由は <code>&lt;リポジトリ&gt;/logs/host-launch.log</code> にも出ます。</p>
+  <div class="cmd"><pre id="cmd-install"></pre><button data-copy="cmd-install">コピー</button></div>
+  <h3>場所</h3>
+  <dl class="where" id="where"></dl>
+  <p class="muted">&lt;リポジトリ&gt; は ubiqdoc を clone した場所です。</p>
   <script src="../lib/allowlist.js"></script>
   <script src="options.js"></script>
 </body></html>

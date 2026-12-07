@@ -46,6 +46,16 @@ A local document reader where you can drag any phrase and ask an AI about it on 
 
 開いたページのうち、読み手が知らなそうな概念に、聞かれる前に補足 (出典付き) を付けておく拡張です。補足に「知ってる」を返すと、その概念は知識プロフィールに入り、以後どのページでも付きません。語句を選んで「AI に聞く」で、HTML リーダーと同じ小窓も使えます。
 
+### 仕組み
+
+![ubiqdoc Chrome 拡張の仕組み](docs/extension-architecture.png)
+
+箱を押すとコードに飛べる版: [docs/extension-architecture.html](docs/extension-architecture.html) (ダウンロードしてブラウザで開く)。図の元データは [docs/extension-architecture.spec.json](docs/extension-architecture.spec.json)。
+
+- 拡張は Chrome の中だけで動き、`claude -p` を起動するのは native host (`host/host.js`) です。拡張と host は Chrome の native messaging (標準入出力) でつながります
+- **host は自分で起動しません。** 拡張が使うときに Chrome が登録ファイルに書かれた `host/run.sh` を起動し、要求が無いまま 1 分たつと終わります。必要なのは最初の登録 (`bash host/install.sh`) だけです
+- 起動のしかた・登録し直すコマンド・登録ファイルの場所は、拡張のオプション画面の「native host」にも出ています
+
 ### 必要なもの
 
 - Chrome 116 以上 (macOS で動作確認している)
@@ -69,7 +79,13 @@ A local document reader where you can drag any phrase and ask an AI about it on 
 
    `登録しました: …/NativeMessagingHosts/com.atsushiootani.ubiqdoc.json` と `拡張 ID: …` が出れば成功です。拡張から呼ばれたときだけ起動するので、常駐するプロセスはありません。
 
-   Chrome が起動するプロセスにはログインシェルの `PATH` が渡らないので、このスクリプトは実行した時点の `node` と `claude` の絶対パスを焼き込んだラッパ (`host/run.sh`) を作ります。`node` や `claude` を入れ直して場所が変わったら、もう一度実行してください。
+   Chrome が起動するプロセスにはログインシェルの `PATH` が渡らないので、このスクリプトは実行した時点の `node` と `claude` の絶対パスを焼き込んだラッパ (`host/run.sh`) を作ります。Homebrew の `/opt/homebrew/bin/node` のようなリンクはそのまま使うので `brew upgrade` では切れませんが、`node` や `claude` を入れ直して場所が変わったら、もう一度実行してください。
+
+   Chrome から呼ばれたときと同じ条件で起動できるかは、次で確かめられます (`OK: host は起動して答えました` が出れば大丈夫)。
+
+   ```bash
+   node host/check.js
+   ```
 
 3. 拡張を読み込む
 
@@ -118,7 +134,7 @@ git pull
 | 症状 | 対処 |
 |---|---|
 | オプション画面やサイドパネルに「host が未登録です」と出る | リポジトリで `bash host/install.sh` を実行し、拡張を再読み込みする |
-| 「host が起動できませんでした」と出る | `node` か `claude` が見つからない。理由は `logs/host-launch.log` に出ている。リポジトリで `bash host/install.sh` を実行し直し、拡張を再読み込みする |
+| 「host が起動できませんでした」「host が終了しました」と出る | `node` か `claude` が見つからないことが多い。理由は `logs/host-launch.log` に出ている。リポジトリで `bash host/install.sh && node host/check.js` を実行し、`OK` が出たら拡張を再読み込みする |
 | 語句を選んでも「AI に聞く」が出ない | そのページにまだ差し込まれていない。ツールバーの ubiqdoc ボタンを押す (ページを再読み込みしたら押し直す)。毎回押したくないサイトは、オプション画面で URL に合うパターンを足して許可する (Notion は URL が `www.notion.so` と `app.notion.com` の 2 通りある) |
 | バッジに `!` が出る | サイドパネルにエラーの 1 行が出ている。`claude` が未ログインなら、ターミナルで `claude` を起動してログインしてから「補足を作り直す」 |
 | 「git の無視対象になっていません」と出て動かない | `data/` が `.gitignore` から外れている。下の「知識プロフィール」を参照 |

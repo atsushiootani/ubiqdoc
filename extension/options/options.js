@@ -38,21 +38,37 @@ $('#add').addEventListener('submit', async (ev) => {
 
 $('#model').addEventListener('change', (e) => chrome.storage.local.set({ model: e.target.value }));
 
+// 「起動のしかた」。リポジトリの場所は手元ごとに違うので絶対パスは出さず、コマンドはリポジトリで実行する前提で書く
+const NMH = '~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.atsushiootani.ubiqdoc.json';
+function renderHowto() {
+  $('#cmd-install').textContent = 'bash host/install.sh && node host/check.js';
+  const rows = [
+    ['登録ファイル', NMH],
+    ['起動するもの', '<リポジトリ>/host/run.sh (install.sh が作る)'],
+    ['データ', '<リポジトリ>/data/'],
+  ];
+  $('#where').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+}
+
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-copy]');
+  if (!b) return;
+  await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);
+  const t = b.textContent;
+  b.textContent = 'コピーしました';
+  setTimeout(() => { b.textContent = t; }, 1200);
+});
+
 (async () => {
+  renderHowto();
   $('#model').value = (await chrome.storage.local.get('model')).model || 'haiku';
   render();
   const port = chrome.runtime.connect({ name: 'ubq' });
   port.onMessage.addListener((m) => {
-    if (m.type === 'result') $('#host').innerHTML = m.data.ok ? '<span class="ok">つながっています</span>' : `<span class="ng">${esc(m.data.reason)}</span>`;
-    else if (m.type === 'error') {
-      $('#host').innerHTML = `<span class="ng">${esc(m.message)}</span>`;
-      // 繋がらないときだけ直し方を出す。コマンドは拡張に固定した文字列で、host やページから受け取った値は混ぜない
-      $('#host-fix').hidden = false;
+    if (m.type === 'result') {
+      $('#host').innerHTML = m.data.ok ? '<span class="ok">つながっています</span>' : `<span class="ng">${esc(m.data.reason)}</span>`;
     }
-  });
-  $('#host-copy').addEventListener('click', async () => {
-    await navigator.clipboard.writeText($('#host-cmd').textContent);
-    $('#host-copy').textContent = 'コピーしました';
+    else if (m.type === 'error') $('#host').innerHTML = `<span class="ng">${esc(m.message)}</span>`;
   });
   port.postMessage({ id: 'hello', type: 'hello' });
 })();
